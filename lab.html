@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Shifty Lab — Learning on the Fly</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #0d1117; color: #f0f6fc; display: flex; flex-direction: column; align-items: center; padding: 16px; min-height: 100vh; }
+  header { text-align: center; margin-bottom: 12px; }
+  h1 { font-size: 1.4rem; color: #ffd700; letter-spacing: 0.5px; }
+  p.sub { font-size: 0.85rem; color: #8b949e; margin-top: 4px; }
+  #stage { background: #161b22; border: 2px solid #30363d; border-radius: 16px; width: 100%; max-width: 400px; padding: 12px; display: flex; flex-direction: column; align-items: center; }
+  canvas { background: #090c10; border-radius: 12px; width: 100%; height: 240px; display: block; border: 1px solid #21262d; }
+  #thought-bubble { margin-top: 12px; background: #21262d; border-left: 4px solid #ffd700; padding: 10px 12px; border-radius: 8px; width: 100%; min-height: 62px; font-size: 0.95rem; line-height: 1.35; color: #e6edf3; }
+  .controls { width: 100%; max-width: 400px; margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { background: #21262d; color: #f0f6fc; border: 1px solid #30363d; padding: 12px 10px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+  button:active { transform: scale(0.96); }
+  button.full { grid-column: span 2; background: #238636; border-color: #2ea043; }
+  #practice-box { width: 100%; max-width: 400px; margin-top: 14px; background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #practice-box label { font-size: 0.85rem; color: #ffd700; font-weight: 700; }
+  #idea-input { width: 100%; background: #090c10; color: #f0f6fc; border: 1px solid #30363d; border-radius: 8px; padding: 10px; font-size: 0.95rem; }
+  #cartoon-btn { background: #1f6feb; border-color: #58a6ff; width: 100%; }
+  #card-box { width: 100%; max-width: 400px; margin-top: 14px; display: none; flex-direction: column; gap: 8px; }
+  textarea { width: 100%; height: 95px; background: #090c10; color: #7ee787; border: 1px solid #30363d; border-radius: 8px; padding: 8px; font-size: 0.8rem; resize: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SHIFTY LAB</h1>
+  <p class="sub">Tap a topic or type your own idea below!</p>
+</header>
+<div id="stage">
+  <canvas id="shiftyCanvas" width="360" height="240"></canvas>
+  <div id="thought-bubble">Hi! I'm Shifty. Pick a topic below—or type any idea in Practice Mode to watch me make a cartoon!</div>
+</div>
+<div class="controls">
+  <button onclick="teachShifty('gears')">⚙️ How Gears Turn</button>
+  <button onclick="teachShifty('wave')">🎵 Sound & Waves</button>
+  <button onclick="teachShifty('orbit')">🪐 Gravity & Spin</button>
+  <button onclick="teachShifty('spring')">🌀 Stored Energy</button>
+</div>
+<div id="practice-box">
+  <label for="idea-input">🎬 PRACTICE MODE: Type any idea of your own</label>
+  <input id="idea-input" type="text" placeholder="e.g. how rockets fly, building a bridge..." maxlength="80">
+  <button id="cartoon-btn" onclick="makeMyCartoon()">✨ Make My Cartoon</button>
+</div>
+<div class="controls">
+  <button class="full" onclick="generateCard()">📋 Copy My Shifty Card</button>
+</div>
+<div id="card-box">
+  <textarea id="card-text" readonly></textarea>
+  <button onclick="copyText()">Tap to Copy to Clipboard</button>
+</div>
+
+<script>
+  const canvas = document.getElementById('shiftyCanvas');
+  const ctx = canvas.getContext('2d');
+  const bubble = document.getElementById('thought-bubble');
+  let audioCtx = null;
+
+  function playTone(freq, type = 'sine', duration = 0.14) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  let state = { mode: 'idle', timer: 0, color: '#00e5ff', eyeState: 'happy', angle: 0, currentTopic: 'Free Exploration' };
+
+  const lessons = {
+    gears: { name: 'How Gears Turn', steps: [
+      { mode: 'square', color: '#ff7b72', eye: 'confused', text: 'Hmm, gears... Let me turn into a square! Wait—corners jam up!', freq: 220 },
+      { mode: 'circle', color: '#ffa657', eye: 'thinking', text: 'Okay, smooth circle! Rolls nicely, but it slips with no grip...', freq: 330 },
+      { mode: 'gear', color: '#7ee787', eye: 'eureka', text: 'AHA! Add teeth around the circle! Now one push turns the next!', freq: 587 }
+    ]},
+    wave: { name: 'Sound & Waves', steps: [
+      { mode: 'flat', color: '#ff7b72', eye: 'confused', text: 'Sound is invisible... If I stay flat and still, nothing moves!', freq: 196 },
+      { mode: 'spike', color: '#ffa657', eye: 'thinking', text: 'Whoa, too jagged! That feels like static noise!', freq: 293 },
+      { mode: 'wave', color: '#d2a8ff', eye: 'eureka', text: 'GOT IT! Smooth pushes and pulls rippling outward—that is a wave!', freq: 659 }
+    ]},
+    orbit: { name: 'Gravity & Spin', steps: [
+      { mode: 'drop', color: '#ff7b72', eye: 'confused', text: 'If I just pull inward with no sideways speed... BONK! Crash landing!', freq: 180 },
+      { mode: 'flyaway', color: '#ffa657', eye: 'thinking', text: 'Too fast sideways and I fly right off the screen!', freq: 392 },
+      { mode: 'orbit', color: '#79c0ff', eye: 'eureka', text: 'EUREKA! Balance the inward pull with sideways spin—and I orbit!', freq: 784 }
+    ]},
+    spring: { name: 'Stored Energy', steps: [
+      { mode: 'square', color: '#ff7b72', eye: 'confused', text: 'If I stay stiff like a brick, pushing on me does nothing...', freq: 210 },
+      { mode: 'squish', color: '#ffa657', eye: 'thinking', text: 'Ooh, squeezing down tight... feeling the tension build up...', freq: 350 },
+      { mode: 'spring', color: '#ffd700', eye: 'eureka', text: 'BOING! Compressing space stores energy and snaps it right back!', freq: 880 }
+    ]}
+  };
+
+  let sequenceTimeouts = [];
+  function runSequence(steps) {
+    sequenceTimeouts.forEach(clearTimeout);
+    sequenceTimeouts = [];
+    steps.forEach((step, idx) => {
+      sequenceTimeouts.push(setTimeout(() => {
+        state.mode = step.mode;
+        state.color = step.color;
+        state.eyeState = step.eye;
+        bubble.textContent = step.text;
+        playTone(step.freq, idx === 2 ? 'triangle' : 'sawtooth', idx === 2 ? 0.28 : 0.16);
+      }, idx * 2400));
+    });
+  }
+
+  function teachShifty(topicKey) {
+    const lesson = lessons[topicKey];
+    state.currentTopic = lesson.name;
+    runSequence(lesson.steps);
+  }
+
+  function makeMyCartoon() {
+    const raw = document.getElementById('idea-input').value.trim();
+    const idea = raw || 'a brand new mystery idea';
+    const low = idea.toLowerCase();
+    state.currentTopic = idea;
+
+    let shapes = ['square', 'spike', 'star'];
+    let lessonNote = 'It shines bright when every piece fits!';
+
+    if (/gear|wheel|turn|spin|car|bike|machine|motor/.test(low)) {
+      shapes = ['square', 'circle', 'gear'];
+      lessonNote = 'Smooth motion plus grip makes the whole thing turn!';
+    } else if (/sound|music|song|wave|water|ocean|hear|noise|voice/.test(low)) {
+      shapes = ['flat', 'spike', 'wave'];
+      lessonNote = 'Steady ripples carry energy all the way across!';
+    } else if (/space|planet|gravity|moon|sun|earth|star|orbit/.test(low)) {
+      shapes = ['drop', 'flyaway', 'orbit'];
+      lessonNote = 'Pulling in and moving sideways keeps it balanced!';
+    } else if (/jump|bounce|spring|energy|power|push|fast|strong/.test(low)) {
+      shapes = ['square', 'squish', 'spring'];
+      lessonNote = 'Squeezing and releasing creates real bounce!';
+    } else if (/rocket|fly|sky|ship|plane|up|blast|bird/.test(low)) {
+      shapes = ['flat', 'squish', 'rocket'];
+      lessonNote = 'Pointed nose and a big push sends it straight up!';
+    } else if (/build|bridge|house|tower|tall|hold|cross|wall/.test(low)) {
+      shapes = ['drop', 'square', 'bridge'];
+      lessonNote = 'Strong supports underneath hold the whole span steady!';
+    }
+
+    const customSteps = [
+      { mode: shapes[0], color: '#ff7b72', eye: 'confused', freq: 210,
+        text: `Hmm, "${idea}"... Let me try this shape first! Oops—that doesn't work at all!` },
+      { mode: shapes[1], color: '#ffa657', eye: 'thinking', freq: 340,
+        text: `Getting closer to "${idea}"! Let me adjust my shape and test how it behaves...` },
+      { mode: shapes[2], color: '#7ee787', eye: 'eureka', freq: 660,
+        text: `EUREKA! I figured out "${idea}"! ${lessonNote}` }
+    ];
+    runSequence(customSteps);
+  }
+
+  function drawEyes(cx, cy) {
+    ctx.fillStyle = '#090c10';
+    if (state.eyeState === 'confused') {
+      ctx.beginPath(); ctx.arc(cx - 14, cy - 5, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 14, cy - 5, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#090c10'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx - 10, cy + 12); ctx.lineTo(cx + 10, cy + 8); ctx.stroke();
+    } else if (state.eyeState === 'thinking') {
+      ctx.beginPath(); ctx.arc(cx - 12, cy - 8, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 12, cy - 8, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 6, cy + 10, 4, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(cx - 13, cy - 6, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 13, cy - 6, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#090c10'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy + 4, 12, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    }
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    state.timer += 0.06; state.angle += 0.03;
+    const cx = canvas.width / 2, cy = canvas.height / 2;
+    ctx.save(); ctx.fillStyle = state.color; ctx.strokeStyle = state.color; ctx.lineWidth = 5;
+
+    if (state.mode === 'idle') {
+      const r = 48 + Math.sin(state.timer * 2) * 5;
+      ctx.beginPath();
+      for (let a = 0; a < Math.PI * 2; a += 0.2) {
+        const off = Math.sin(a * 3 + state.timer * 3) * 6;
+        const x = cx + Math.cos(a) * (r + off), y = cy + Math.sin(a) * (r + off);
+        a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.fill(); drawEyes(cx, cy);
+    } else if (state.mode === 'square') {
+      ctx.translate(cx, cy); ctx.rotate(Math.sin(state.timer * 4) * 0.15);
+      ctx.fillRect(-45, -45, 90, 90); drawEyes(0, 0);
+    } else if (state.mode === 'circle') {
+      ctx.beginPath(); ctx.arc(cx, cy, 48, 0, Math.PI * 2); ctx.fill(); drawEyes(cx, cy);
+    } else if (state.mode === 'gear') {
+      ctx.translate(cx, cy); ctx.rotate(state.angle);
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const r = i % 2 === 0 ? 58 : 44, a = (i * Math.PI) / 10;
+        i === 0 ? ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r) : ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.rotate(-state.angle); drawEyes(0, 0);
+    } else if (state.mode === 'flat') {
+      ctx.fillRect(cx - 70, cy - 10, 140, 20); drawEyes(cx, cy - 22);
+    } else if (state.mode === 'spike') {
+      ctx.beginPath();
+      for (let x = 40; x <= 320; x += 20) {
+        const y = cy + ((x / 20) % 2 === 0 ? -35 : 35) + Math.sin(state.timer * 8) * 10;
+        x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke(); drawEyes(cx, cy - 45);
+    } else if (state.mode === 'wave') {
+      ctx.beginPath();
+      for (let x = 30; x <= 330; x += 5) {
+        const y = cy + Math.sin(x * 0.05 - state.timer * 3) * 35;
+        x === 30 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.lineWidth = 10; ctx.stroke(); drawEyes(cx, cy - 45);
+    } else if (state.mode === 'drop') {
+      const y = cy + Math.abs(Math.sin(state.timer * 3)) * 50;
+      ctx.beginPath(); ctx.arc(cx, y, 40, 0, Math.PI * 2); ctx.fill(); drawEyes(cx, y);
+    } else if (state.mode === 'flyaway') {
+      const x = ((state.timer * 80) % 360);
+      ctx.beginPath(); ctx.arc(x, cy - 30, 35, 0, Math.PI * 2); ctx.fill(); drawEyes(x, cy - 30);
+    } else if (state.mode === 'orbit') {
+      ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill();
+      const ox = cx + Math.cos(state.angle * 1.5) * 75, oy = cy + Math.sin(state.angle * 1.5) * 45;
+      ctx.fillStyle = state.color; ctx.beginPath(); ctx.arc(ox, oy, 26, 0, Math.PI * 2); ctx.fill(); drawEyes(ox, oy);
+    } else if (state.mode === 'squish') {
+      ctx.fillRect(cx - 60, cy + 15, 120, 35); drawEyes(cx, cy + 28);
+    } else if (state.mode === 'spring') {
+      const bounce = Math.sin(state.timer * 5) * 25;
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) {
+        const y = (cy + 55) - i * (14 + bounce * 0.15), x = cx + (i % 2 === 0 ? -30 : 30);
+        i === 0 ? ctx.moveTo(cx, cy + 55) : ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.beginPath(); ctx.arc(cx, (cy - 30) - bounce, 32, 0, Math.PI * 2); ctx.fill(); drawEyes(cx, (cy - 30) - bounce);
+    } else if (state.mode === 'rocket') {
+      const lift = Math.sin(state.timer * 4) * 14;
+      ctx.fillStyle = '#ffa657';
+      ctx.beginPath(); ctx.moveTo(cx - 16, cy + 45 + lift); ctx.lineTo(cx + 16, cy + 45 + lift); ctx.lineTo(cx, cy + 75 + lift + Math.random()*12); ctx.fill();
+      ctx.fillStyle = state.color;
+      ctx.beginPath(); ctx.moveTo(cx, cy - 65 + lift); ctx.lineTo(cx + 32, cy + 45 + lift); ctx.lineTo(cx - 32, cy + 45 + lift); ctx.closePath(); ctx.fill();
+      drawEyes(cx, cy + 5 + lift);
+    } else if (state.mode === 'bridge') {
+      ctx.fillRect(cx - 110, cy - 15, 220, 22);
+      ctx.fillRect(cx - 90, cy + 7, 24, 55);
+      ctx.fillRect(cx + 66, cy + 7, 24, 55);
+      drawEyes(cx, cy - 30);
+    } else if (state.mode === 'star') {
+      ctx.translate(cx, cy); ctx.rotate(Math.sin(state.timer * 2) * 0.2);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 62 : 28, a = (i * Math.PI) / 5 - Math.PI / 2;
+        i === 0 ? ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r) : ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.rotate(-Math.sin(state.timer * 2) * 0.2); drawEyes(0, 4);
+    }
+    ctx.restore(); requestAnimationFrame(loop);
+  }
+  loop();
+
+  function generateCard() {
+    document.getElementById('card-box').style.display = 'flex';
+    document.getElementById('card-text').value = `SHIFTY LEARNING CARD (mocingoogle.com)\nCharacter: Shifty (Shape-Shifting Partner)\nStyle: Visual trial-and-error, humor, learning on the fly\nCurrent Focus: ${state.currentTopic}\nRule: Test wrong shapes first, laugh at mistakes, then snap into the working pattern.`;
+  }
+  function copyText() {
+    const t = document.getElementById('card-text'); t.select(); document.execCommand('copy');
+    alert('Shifty Card copied! Paste it into any AI chat or save it.');
+  }
+</script>
+</body>
+</html>
