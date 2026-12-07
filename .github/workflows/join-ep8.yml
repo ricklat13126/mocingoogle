@@ -1,0 +1,23 @@
+name: join-ep8
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep8-part-00 ep8-part-01 > episode-8-shattering-light-speed-with-ten-dimensions-light.mp4
+          test "$(stat -c%s episode-8-shattering-light-speed-with-ten-dimensions-light.mp4)" = "49793365"
+          echo "b883034be018c88b38ac128e84b9da7220c475120c9497d6f91db59c4eadd7a8  episode-8-shattering-light-speed-with-ten-dimensions-light.mp4" | sha256sum -c -
+          rm ep8-part-00 ep8-part-01 .github/workflows/join-ep8.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 8 video with label card"
+          git push
