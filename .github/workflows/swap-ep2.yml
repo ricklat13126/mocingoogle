@@ -1,0 +1,23 @@
+name: swap-ep2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat part-00 part-01 > episode-2-how-rick-turns-math-into-physical-shapes-light.mp4
+          test "$(stat -c%s episode-2-how-rick-turns-math-into-physical-shapes-light.mp4)" = "47823939"
+          echo "5379803087d66e7ac2c05b4d91ac12e306114a5dd324de00c194b18fd835d5d8  episode-2-how-rick-turns-math-into-physical-shapes-light.mp4" | sha256sum -c -
+          rm part-00 part-01 .github/workflows/swap-ep2.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Episode 2 video with label card"
+          git push
