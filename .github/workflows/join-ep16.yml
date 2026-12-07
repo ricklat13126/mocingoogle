@@ -1,0 +1,23 @@
+name: join-ep16
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep16-part-00 ep16-part-01 > episode-16-why-the-universe-might-not-be-expanding-light.mp4
+          test "$(stat -c%s episode-16-why-the-universe-might-not-be-expanding-light.mp4)" = "49462591"
+          echo "59e6c10723d12a09b4b46581ab6469ce8b9df131518e7146448045a676b71e1b  episode-16-why-the-universe-might-not-be-expanding-light.mp4" | sha256sum -c -
+          rm ep16-part-00 ep16-part-01 .github/workflows/join-ep16.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 16 video with label card"
+          git push
