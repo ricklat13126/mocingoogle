@@ -1,0 +1,23 @@
+name: join-ep21
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep21-part-00 ep21-part-01 > episode-21-request-edit-access-to-the-universe-light.mp4
+          test "$(stat -c%s episode-21-request-edit-access-to-the-universe-light.mp4)" = "39798007"
+          echo "74edd290b0f1abed8d7ce2bf8a1c2682f7bb141e67324e090210855e05405454  episode-21-request-edit-access-to-the-universe-light.mp4" | sha256sum -c -
+          rm ep21-part-00 ep21-part-01 .github/workflows/join-ep21.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 21 video with label card"
+          git push
