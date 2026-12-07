@@ -1,0 +1,23 @@
+name: join-ep7
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep7-part-00 ep7-part-01 > episode-7-why-galaxies-and-neutrinos-share-one-geometry-light.mp4
+          test "$(stat -c%s episode-7-why-galaxies-and-neutrinos-share-one-geometry-light.mp4)" = "45965801"
+          echo "93bd691c5c0ecf654386721912124f70b283689288983e60ac251a01d62ad363  episode-7-why-galaxies-and-neutrinos-share-one-geometry-light.mp4" | sha256sum -c -
+          rm ep7-part-00 ep7-part-01 .github/workflows/join-ep7.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 7 video with label card"
+          git push
