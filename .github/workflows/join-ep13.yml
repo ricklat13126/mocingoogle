@@ -1,0 +1,23 @@
+name: join-ep13
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep13-part-00 ep13-part-01 > episode-13-how-math-hid-the-fractal-universe-light.mp4
+          test "$(stat -c%s episode-13-how-math-hid-the-fractal-universe-light.mp4)" = "43262942"
+          echo "8bb55f050bc1728e24c8d05eac629ea29b6673207a850f5fc0ba3bef118bbebd  episode-13-how-math-hid-the-fractal-universe-light.mp4" | sha256sum -c -
+          rm ep13-part-00 ep13-part-01 .github/workflows/join-ep13.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 13 video with label card"
+          git push
