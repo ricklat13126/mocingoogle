@@ -1,0 +1,23 @@
+name: join-ep25
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep25-part-00 ep25-part-01 ep25-part-02 > episode-25-blockchain-for-the-decentralized-energy-grid-light.mp4
+          test "$(stat -c%s episode-25-blockchain-for-the-decentralized-energy-grid-light.mp4)" = "50786766"
+          echo "7558267c94aed0ea70f3d648f6ba8f7e189135997f5d06b1b178012c635cfd43  episode-25-blockchain-for-the-decentralized-energy-grid-light.mp4" | sha256sum -c -
+          rm ep25-part-00 ep25-part-01 ep25-part-02 .github/workflows/join-ep25.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 25 video with label card"
+          git push
