@@ -1,0 +1,23 @@
+name: join-ep12
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep12-part-00 ep12-part-01 > episode-12-is-the-universe-actually-a-fractal-light.mp4
+          test "$(stat -c%s episode-12-is-the-universe-actually-a-fractal-light.mp4)" = "44345895"
+          echo "2c9d5dba09f4dbb617bdcd70a86f0537906858a3de762ab0d4ea0a95e648bd28  episode-12-is-the-universe-actually-a-fractal-light.mp4" | sha256sum -c -
+          rm ep12-part-00 ep12-part-01 .github/workflows/join-ep12.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 12 video with label card"
+          git push
