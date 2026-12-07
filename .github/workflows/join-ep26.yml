@@ -1,0 +1,23 @@
+name: join-ep26
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep26-part-00 ep26-part-01 ep26-part-02 > episode-26-the-invisible-architecture-of-paranoia-light.mp4
+          test "$(stat -c%s episode-26-the-invisible-architecture-of-paranoia-light.mp4)" = "51000927"
+          echo "64e7aab1a9654b3eeb0addeea86d36c5f196591ebcc8ca80d0694f457a53a080  episode-26-the-invisible-architecture-of-paranoia-light.mp4" | sha256sum -c -
+          rm ep26-part-00 ep26-part-01 ep26-part-02 .github/workflows/join-ep26.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 26 video with label card"
+          git push
