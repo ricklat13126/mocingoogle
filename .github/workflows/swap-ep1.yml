@@ -1,0 +1,23 @@
+name: swap-ep1
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat part-00 part-01 > episode-1-the-pinball-physics-of-ricks-wordabet-light.mp4
+          test "$(stat -c%s episode-1-the-pinball-physics-of-ricks-wordabet-light.mp4)" = "43611265"
+          echo "4778a9f87ed9fd809cc30c3cd884b4d8ba1a32fc5da9ef652178ee995b1a4490  episode-1-the-pinball-physics-of-ricks-wordabet-light.mp4" | sha256sum -c -
+          rm part-00 part-01 .github/workflows/swap-ep1.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Episode 1 video with label card"
+          git push
