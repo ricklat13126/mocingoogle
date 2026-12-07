@@ -1,0 +1,23 @@
+name: join-ep23
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep23-part-00 ep23-part-01 > episode-23-circuit-spirals-and-digital-ant-swarms-light.mp4
+          test "$(stat -c%s episode-23-circuit-spirals-and-digital-ant-swarms-light.mp4)" = "43647424"
+          echo "6e83da6ee11f9895b962206ba6d55d1db7b493df1b26829de96eb46b3aaaff52  episode-23-circuit-spirals-and-digital-ant-swarms-light.mp4" | sha256sum -c -
+          rm ep23-part-00 ep23-part-01 .github/workflows/join-ep23.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 23 video with label card"
+          git push
