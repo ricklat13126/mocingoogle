@@ -1,0 +1,23 @@
+name: join-ep1
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep1-part-00 ep1-part-01 > episode-1-the-pinball-physics-of-ricks-wordabet-light.mp4
+          test "$(stat -c%s episode-1-the-pinball-physics-of-ricks-wordabet-light.mp4)" = "43603094"
+          echo "a3455c6aa2f90ba3f73762707473b37fcc51b609b221ed65a5d6f133d1a5f4a3  episode-1-the-pinball-physics-of-ricks-wordabet-light.mp4" | sha256sum -c -
+          rm ep1-part-00 ep1-part-01 .github/workflows/join-ep1.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Join episode 1 light video from parts"
+          git push
