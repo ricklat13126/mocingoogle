@@ -1,0 +1,23 @@
+name: join-ep27
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep27-part-00 ep27-part-01 ep27-part-02 > episode-27-formal-verification-for-blockchain-and-ai-light.mp4
+          test "$(stat -c%s episode-27-formal-verification-for-blockchain-and-ai-light.mp4)" = "50518259"
+          echo "eb467ce4c1925b25557d28d856582288a8dbbfb65905ae8981491b2976a47121  episode-27-formal-verification-for-blockchain-and-ai-light.mp4" | sha256sum -c -
+          rm ep27-part-00 ep27-part-01 ep27-part-02 .github/workflows/join-ep27.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 27 video with label card"
+          git push
