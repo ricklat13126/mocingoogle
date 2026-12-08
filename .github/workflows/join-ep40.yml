@@ -1,0 +1,23 @@
+name: join-ep40
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep40-part-00 ep40-part-01 > episode-40-the-high-cost-of-dark-data-light.mp4
+          test "$(stat -c%s episode-40-the-high-cost-of-dark-data-light.mp4)" = "40987656"
+          echo "d8aa63fc10c2aacb7305385831c940583967503860cc94848dd3fcb90ea74862  episode-40-the-high-cost-of-dark-data-light.mp4" | sha256sum -c -
+          rm ep40-part-00 ep40-part-01 .github/workflows/join-ep40.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 40 video with label card"
+          git push
