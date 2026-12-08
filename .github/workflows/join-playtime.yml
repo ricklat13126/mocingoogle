@@ -1,0 +1,32 @@
+name: Join Shifty and Baby Alice Playtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts and verify
+        run: |
+          set -euo pipefail
+          cat playtime-part-00 playtime-part-01 playtime-part-02 > shifty-and-baby-alice-playtime.mp4
+          SIZE=$(stat -c%s shifty-and-baby-alice-playtime.mp4)
+          echo "size=$SIZE"
+          test "$SIZE" = "54350097"
+          echo "9434d25e56f9817a5aaf64f099ac2afee3c62ec4a563b063807d757d3e159b71  shifty-and-baby-alice-playtime.mp4" | sha256sum -c -
+      - name: Remove parts and workflow, commit joined file
+        run: |
+          set -euo pipefail
+          rm -f playtime-part-00 playtime-part-01 playtime-part-02 .github/workflows/join-playtime.yml
+          git config user.name "ricklat13126"
+          git config user.email "ricklat13126@users.noreply.github.com"
+          git add shifty-and-baby-alice-playtime.mp4
+          git add -A
+          git status --short
+          git commit -m "Join Shifty and Baby Alice playtime video (verified sha256)"
+          git push
