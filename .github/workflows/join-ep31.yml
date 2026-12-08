@@ -1,0 +1,23 @@
+name: join-ep31
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep31-part-00 ep31-part-01 ep31-part-02 > episode-31-how-black-holes-twist-space-and-evaporate-light.mp4
+          test "$(stat -c%s episode-31-how-black-holes-twist-space-and-evaporate-light.mp4)" = "55554873"
+          echo "609b2c66f650fe6e25388d026d2654faae82cecea949ad68e22f1d877461e681  episode-31-how-black-holes-twist-space-and-evaporate-light.mp4" | sha256sum -c -
+          rm ep31-part-00 ep31-part-01 ep31-part-02 .github/workflows/join-ep31.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 31 video with label card"
+          git push
