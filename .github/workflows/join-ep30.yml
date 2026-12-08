@@ -1,0 +1,23 @@
+name: join-ep30
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep30-part-00 ep30-part-01 ep30-part-02 > episode-30-fixing-the-massive-bugs-in-the-universe-light.mp4
+          test "$(stat -c%s episode-30-fixing-the-massive-bugs-in-the-universe-light.mp4)" = "53469353"
+          echo "4fa5533a3bf3aee10229bce19495cf928663b9b53d94270f8b1aba1f5081fee9  episode-30-fixing-the-massive-bugs-in-the-universe-light.mp4" | sha256sum -c -
+          rm ep30-part-00 ep30-part-01 ep30-part-02 .github/workflows/join-ep30.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 30 video with label card"
+          git push
