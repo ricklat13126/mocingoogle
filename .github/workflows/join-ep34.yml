@@ -1,0 +1,23 @@
+name: join-ep34
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep34-part-00 ep34-part-01 ep34-part-02 > episode-34-microscopic-geometry-controls-heat-and-sound-light.mp4
+          test "$(stat -c%s episode-34-microscopic-geometry-controls-heat-and-sound-light.mp4)" = "57667110"
+          echo "cdedc39bc43abd0bc8eda5079b0c72a9f18bfe7481d1df7d53c3d28beb8bcecd  episode-34-microscopic-geometry-controls-heat-and-sound-light.mp4" | sha256sum -c -
+          rm ep34-part-00 ep34-part-01 ep34-part-02 .github/workflows/join-ep34.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 34 video with label card"
+          git push
