@@ -1,0 +1,23 @@
+name: join-ep43
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep43-part-00 ep43-part-01 > episode-43-fixing-amnesiac-ai-and-historical-bias-light.mp4
+          test "$(stat -c%s episode-43-fixing-amnesiac-ai-and-historical-bias-light.mp4)" = "44527403"
+          echo "398721ab8dfc5b1a61fd5cb02d14294c4f6babe79082ce773493ee51f8ecad98  episode-43-fixing-amnesiac-ai-and-historical-bias-light.mp4" | sha256sum -c -
+          rm ep43-part-00 ep43-part-01 .github/workflows/join-ep43.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 43 video with label card"
+          git push
