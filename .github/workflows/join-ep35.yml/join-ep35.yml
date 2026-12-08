@@ -1,0 +1,23 @@
+name: join-ep35
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep35-part-00 ep35-part-01 > episode-35-ai-vibrates-air-to-reduce-aerodynamic-drag-light.mp4
+          test "$(stat -c%s episode-35-ai-vibrates-air-to-reduce-aerodynamic-drag-light.mp4)" = "45161776"
+          echo "8cf3c32b6be8a3a6a0fd15b5c32afc233f3aa37683b25f566e47731ab2595c1b  episode-35-ai-vibrates-air-to-reduce-aerodynamic-drag-light.mp4" | sha256sum -c -
+          rm ep35-part-00 ep35-part-01 .github/workflows/join-ep35.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 35 video with label card"
+          git push
