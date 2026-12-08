@@ -1,0 +1,23 @@
+name: join-ep28
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep28-part-00 ep28-part-01 ep28-part-02 > episode-28-the-universe-is-a-mechanical-fluid-light.mp4
+          test "$(stat -c%s episode-28-the-universe-is-a-mechanical-fluid-light.mp4)" = "52777832"
+          echo "22f5e377dd922790d0491e7eab43c3714c61d64d4865bc24e768a1a4095874ae  episode-28-the-universe-is-a-mechanical-fluid-light.mp4" | sha256sum -c -
+          rm ep28-part-00 ep28-part-01 ep28-part-02 .github/workflows/join-ep28.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 28 video with label card"
+          git push
