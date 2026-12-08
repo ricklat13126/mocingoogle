@@ -1,0 +1,23 @@
+name: join-ep42
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep42-part-00 ep42-part-01 > episode-42-rudy-rucker-and-the-gnarly-future-light.mp4
+          test "$(stat -c%s episode-42-rudy-rucker-and-the-gnarly-future-light.mp4)" = "47494939"
+          echo "7035a0c9cdc54660224d91fc38e2229106ebd54019fb85d762a13b6c4af5e9ee  episode-42-rudy-rucker-and-the-gnarly-future-light.mp4" | sha256sum -c -
+          rm ep42-part-00 ep42-part-01 .github/workflows/join-ep42.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 42 video with label card"
+          git push
