@@ -1,0 +1,23 @@
+name: join-ep32
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep32-part-00 ep32-part-01 ep32-part-02 > episode-32-why-the-speed-of-light-changes-light.mp4
+          test "$(stat -c%s episode-32-why-the-speed-of-light-changes-light.mp4)" = "51978855"
+          echo "dc202da2a1f080649673fed7767aab53ea09b1e24136d1622cb20cb05c034be9  episode-32-why-the-speed-of-light-changes-light.mp4" | sha256sum -c -
+          rm ep32-part-00 ep32-part-01 ep32-part-02 .github/workflows/join-ep32.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 32 video with label card"
+          git push
