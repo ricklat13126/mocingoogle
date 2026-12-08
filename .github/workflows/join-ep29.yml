@@ -1,0 +1,23 @@
+name: join-ep29
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts, verify, clean up
+        run: |
+          cat ep29-part-00 ep29-part-01 ep29-part-02 > episode-29-is-gravity-just-an-emergent-illusion-light.mp4
+          test "$(stat -c%s episode-29-is-gravity-just-an-emergent-illusion-light.mp4)" = "53402203"
+          echo "c08176c0d271b3ca8a0283a10ed1b021e575bc6787067e3dafa34e83ca0a8b47  episode-29-is-gravity-just-an-emergent-illusion-light.mp4" | sha256sum -c -
+          rm ep29-part-00 ep29-part-01 ep29-part-02 .github/workflows/join-ep29.yml
+      - name: Commit joined file
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Add episode 29 video with label card"
+          git push
