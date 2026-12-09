@@ -1,0 +1,25 @@
+name: join-ep48
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts and verify
+        run: |
+          set -euo pipefail
+          cat ep48-part-00 ep48-part-01 > episode-48-the-universe-is-a-compressible-fluid.mp4
+          test "$(stat -c %s episode-48-the-universe-is-a-compressible-fluid.mp4)" = "38976782"
+          echo "18ed6fa3f83beab5443dbe38211f496f82d0e76e8f91221d08867e2903142b61  episode-48-the-universe-is-a-compressible-fluid.mp4" | sha256sum -c -
+      - name: Commit joined video and remove parts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm ep48-part-00 ep48-part-01
+          git add episode-48-the-universe-is-a-compressible-fluid.mp4
+          git add -u ep48-part-00 ep48-part-01
+          git commit -m "Add episode 48 video"
+          git push
