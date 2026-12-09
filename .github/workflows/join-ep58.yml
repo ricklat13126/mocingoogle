@@ -1,0 +1,28 @@
+name: Join Episode 58
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join episode 58 parts
+        run: |
+          cat ep58-part-aa ep58-part-ab ep58-part-ac > episode-58-nanoscale-physics-limits-of-3d-microchips.mp4
+          SIZE=$(stat -c%s episode-58-nanoscale-physics-limits-of-3d-microchips.mp4)
+          echo "Joined size: $SIZE"
+          if [ "$SIZE" != "49347204" ]; then echo "SIZE MISMATCH: expected 49347204, got $SIZE" >&2; exit 1; fi
+          echo "64d8f944e7172c13ae75551e786fd3ed58ca8cdfd25427c90a3f47b767c960e2  episode-58-nanoscale-physics-limits-of-3d-microchips.mp4" | sha256sum -c -
+      - name: Commit joined video
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add episode-58-nanoscale-physics-limits-of-3d-microchips.mp4
+          git commit -m "Add episode-58-nanoscale-physics-limits-of-3d-microchips.mp4"
+          git pull --rebase
+          git push
