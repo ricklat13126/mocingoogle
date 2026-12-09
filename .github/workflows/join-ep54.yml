@@ -1,0 +1,27 @@
+name: Join Episode 54
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts
+        run: |
+          set -euo pipefail
+          cat ep54-part-aa ep54-part-ab > episode-54-is-gravity-pushing-instead-of-pulling.mp4
+          echo "Joined size: $(stat -c%s episode-54-is-gravity-pushing-instead-of-pulling.mp4) bytes"
+          test "$(stat -c%s episode-54-is-gravity-pushing-instead-of-pulling.mp4)" = "27905219" || { echo "SIZE MISMATCH: expected 27905219 bytes"; exit 1; }
+          echo "09204a65c4717b35470f101cec046e6faab950510ca3a41646ef1a2e0edf01a2  episode-54-is-gravity-pushing-instead-of-pulling.mp4" | sha256sum -c -
+          echo "Size and sha256 verified: 27905219 bytes, 09204a65c4717b35470f101cec046e6faab950510ca3a41646ef1a2e0edf01a2"
+      - name: Commit joined video
+        run: |
+          set -euo pipefail
+          git config user.name "ricklat13126"
+          git config user.email "ricklat13126@users.noreply.github.com"
+          git add episode-54-is-gravity-pushing-instead-of-pulling.mp4
+          git commit -m "Add episode 54 video"
+          git push
