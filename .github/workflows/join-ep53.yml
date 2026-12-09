@@ -1,0 +1,30 @@
+name: Join Episode 53
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts
+        run: |
+          set -euo pipefail
+          cat ep53-part-aa ep53-part-ab ep53-part-ac > episode-53-absolute-zero-and-the-bioelectric-body.mp4
+          echo "Joined size: $(stat -c%s episode-53-absolute-zero-and-the-bioelectric-body.mp4) bytes"
+          test "$(stat -c%s episode-53-absolute-zero-and-the-bioelectric-body.mp4)" = "50411374" || { echo "SIZE MISMATCH: expected 50411374 bytes"; exit 1; }
+          echo "41bfee18d8c4f3d98a6aa237e9da0e19a587e194fd6b564969690e759298626c  episode-53-absolute-zero-and-the-bioelectric-body.mp4" | sha256sum -c
+          echo "Size and sha256 verified: 50411374 bytes, 41bfee18d8c4f3d98a6aa237e9da0e19a587e194fd6b564969690e759298626c"
+      - name: Commit joined video
+        run: |
+          set -euo pipefail
+          git config user.name "ricklat13126"
+          git config user.email "ricklat13126@users.noreply.github.com"
+          git add episode-53-absolute-zero-and-the-bioelectric-body.mp4
+          git commit -m "Add episode 53 video"
+          git push
