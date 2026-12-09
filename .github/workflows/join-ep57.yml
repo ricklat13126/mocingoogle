@@ -1,0 +1,25 @@
+name: Join EP57
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts and verify
+        run: |
+          cat ep57-part-aa ep57-part-ab > episode-57-why-dark-energy-might-not-exist.mp4
+          SIZE=$(stat -c%s episode-57-why-dark-energy-might-not-exist.mp4)
+          echo "Joined size: $SIZE"
+          test "$SIZE" = "44316601" || { echo "SIZE MISMATCH: expected 44316601, got $SIZE"; exit 1; }
+          echo "a28e8d7cc62b9245ffa9a2e2c99b1079d026aec73c0bd88e9ebd85449f2385c7  episode-57-why-dark-energy-might-not-exist.mp4" | sha256sum -c -
+      - name: Commit joined video
+        run: |
+          git config user.name "ricklat13126"
+          git config user.email "ricklat13126@users.noreply.github.com"
+          git add episode-57-why-dark-energy-might-not-exist.mp4
+          git commit -m "Add episode-57-why-dark-energy-might-not-exist.mp4"
+          git pull --rebase
+          git push
