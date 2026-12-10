@@ -1,0 +1,25 @@
+name: Join Episode 59
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join episode 59 parts
+        run: |
+          cat ep59-part-aa ep59-part-ab > episode-59-from-carbon-flywheels-to-quantum-diamonds.mp4
+          SIZE=$(stat -c%s episode-59-from-carbon-flywheels-to-quantum-diamonds.mp4)
+          echo "Joined size: $SIZE"
+          if [ "$SIZE" != "47432834" ]; then echo "SIZE MISMATCH: expected 47432834, got $SIZE" >&2; exit 1; fi
+          echo "f778132e6c56b302e4d8b6e56d257b62bfe293b59efc0247ddc86779d58ef26c  episode-59-from-carbon-flywheels-to-quantum-diamonds.mp4" | sha256sum -c -
+      - name: Commit joined video
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add episode-59-from-carbon-flywheels-to-quantum-diamonds.mp4
+          git commit -m "Add episode-59-from-carbon-flywheels-to-quantum-diamonds.mp4"
+          git pull --rebase
+          git push
