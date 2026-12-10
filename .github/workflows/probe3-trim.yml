@@ -11,20 +11,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - uses: actions/checkout@v4
-        with:
-          repository: ricklat13126/mocgoogle
-          path: mocgoogle
-          fetch-depth: 1
-          sparse-checkout: |
-            audio/episodes/ep1-*
       - name: Install ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg curl
       - name: Spectral and size probe
         run: |
           set +e
-          ls mocgoogle/audio/episodes/ || true
-          STORE=$(ls mocgoogle/audio/episodes/ep1-* 2>/dev/null | head -n 1)
+          curl -sL -o /tmp/store-ep1.m4a "https://raw.githubusercontent.com/ricklat13126/mocgoogle/main/audio/episodes/ep1-the-pinball-physics-of-ricks-wordabet-light.m4a" || true
+          ls -lh /tmp/store-ep1.m4a || true
+          STORE=/tmp/store-ep1.m4a
           echo "STORE=$STORE"
           F1=$(ls episode-1-*.mp4 | grep -v -- '-trimmed.mp4$' | head -n 1)
           echo "VIDEO=$F1"
