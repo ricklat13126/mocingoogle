@@ -1,0 +1,57 @@
+name: Probe trim (one-off)
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Probe episode 1 trim methods
+        run: |
+          set -u
+          F=$(ls episode-1-*.mp4 | grep -v -- '-trimmed.mp4$' | head -n 1)
+          echo "FILE=$F"
+          ls -lh "$F"
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 "$F"
+          ORIG=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+          echo "ORIG_DURATION=$ORIG"
+          echo "== keyframes in first 12s (pts_time) =="
+          ffprobe -v error -select_streams v:0 -read_intervals "%+#360" -show_entries frame=key_frame,pts_time -of csv=p=0 "$F" | awk -F, '$1==1' || true
+          echo "== original head silencedetect 0-5s =="
+          ffmpeg -v info -i "$F" -t 5 -af silencedetect=noise=-45dB:d=0.05 -f null - 2>&1 | grep -E "silence_(start|end)" || true
+          echo "== original head volumedetect first 1s =="
+          ffmpeg -v info -i "$F" -t 1 -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+          check() {
+            local file="$1" label="$2"
+            echo "== CHECK $label $file =="
+            ls -lh "$file"
+            NEW=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$file")
+            echo "NEW_DURATION=$NEW"
+            python3 -c "import sys; o=float(sys.argv[1]); n=float(sys.argv[2]); d=o-n; print(f'DIFF={d:.3f} IN_WINDOW={2.68 <= d <= 3.28}')" "$ORIG" "$NEW" || true
+            echo "-- first packets (pts_time,stream) --"
+            ffprobe -v error -read_intervals "%+#6" -show_entries packet=pts_time,stream_index -of csv=p=0 "$file" || true
+            echo "-- head silencedetect 0-2s --"
+            ffmpeg -v info -i "$file" -t 2 -af silencedetect=noise=-45dB:d=0.05 -f null - 2>&1 | grep -E "silence_(start|end)" || echo "(no silence segments)"
+            echo "-- head volumedetect first 1s --"
+            ffmpeg -v info -i "$file" -t 1 -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+            echo "-- tail volumedetect last 3s --"
+            ffmpeg -v info -sseof -3 -i "$file" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true
+            echo "-- tail silencedetect last 3s --"
+            ffmpeg -v info -sseof -3 -i "$file" -af silencedetect=noise=-45dB:d=0.05 -f null - 2>&1 | grep -E "silence_(start|end)" || echo "(no silence segments)"
+          }
+          echo "== COPY method (-ss before -i, -c copy) =="
+          /usr/bin/time -f "COPY elapsed %es" ffmpeg -y -v error -ss 2.98 -i "$F" -map 0:v:0 -map 0:a:0 -c copy -avoid_negative_ts make_zero /tmp/copy.mp4 || echo "COPY FAILED"
+          [ -f /tmp/copy.mp4 ] && check /tmp/copy.mp4 COPY || true
+          echo "== RE-ENCODE veryfast method =="
+          /usr/bin/time -f "REENCODE-VF elapsed %es" ffmpeg -y -v error -ss 2.98 -i "$F" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart -avoid_negative_ts make_zero /tmp/re-vf.mp4 || echo "REENCODE-VF FAILED"
+          [ -f /tmp/re-vf.mp4 ] && check /tmp/re-vf.mp4 RE-VF || true
+          echo "== RE-ENCODE ultrafast method =="
+          /usr/bin/time -f "REENCODE-UF elapsed %es" ffmpeg -y -v error -ss 2.98 -i "$F" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart -avoid_negative_ts make_zero /tmp/re-uf.mp4 || echo "REENCODE-UF FAILED"
+          [ -f /tmp/re-uf.mp4 ] && check /tmp/re-uf.mp4 RE-UF || true
