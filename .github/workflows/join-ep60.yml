@@ -1,0 +1,34 @@
+name: Join Episode 60
+
+on:
+  push:
+    paths:
+      - '.github/workflows/join-ep60.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join parts and verify
+        run: |
+          cat ep60/ep60-part-aa ep60/ep60-part-ab ep60/ep60-part-ac > episode-60-the-plus-one-zero-minus-one-universe-trimmed.mp4
+          echo "Size: $(stat -c%s episode-60-the-plus-one-zero-minus-one-universe-trimmed.mp4)"
+          echo "SHA256: $(sha256sum episode-60-the-plus-one-zero-minus-one-universe-trimmed.mp4)"
+          test "$(stat -c%s episode-60-the-plus-one-zero-minus-one-universe-trimmed.mp4)" = "51522018"
+          echo "Size verified: 51522018 bytes"
+          echo "47015a6be9a000307c22c37200d46a847628c6ec13d4513d6973acc7b5deafec  episode-60-the-plus-one-zero-minus-one-universe-trimmed.mp4" | sha256sum -c -
+          echo "SHA256 verified: 47015a6be9a000307c22c37200d46a847628c6ec13d4513d6973acc7b5deafec"
+      - name: Delete parts and workflow, commit and push
+        run: |
+          rm -rf ep60 .github/workflows/join-ep60.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status
+          git commit -m "Add episode-60-the-plus-one-zero-minus-one-universe-trimmed.mp4" || echo "Nothing to commit"
+          git push
