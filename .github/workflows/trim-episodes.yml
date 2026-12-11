@@ -59,7 +59,7 @@ jobs:
             MEAN=$(grep -o 'mean_volume: [^ ]*' /tmp/ov.txt | awk '{print $2}')
             MAXV=$(grep -o 'max_volume: [^ ]*' /tmp/ov.txt | awk '{print $2}')
             echo "HEAD mean=$MEAN max=$MAXV low=$LO high=$HI"
-            python3 -c "import sys; lo=float(sys.argv[1]); hi=float(sys.argv[2]); mean=float(sys.argv[3]); mx=float(sys.argv[4]); assert lo < hi - 5, 'head not voice-dominant lo=%s hi=%s' % (lo, hi); assert mean > -35, 'head too quiet mean=%s' % mean; assert mx > -20, 'head max too low mx=%s' % mx; print('HEAD_OK voice first')" "$LO" "$HI" "$MEAN" "$MAXV" || { echo "FAIL head check for episode $n"; exit 1; }
+            python3 -c "import sys; lo=float(sys.argv[1]); hi=float(sys.argv[2]); mean=float(sys.argv[3]); mx=float(sys.argv[4]); assert lo > hi + 5, 'head not voice-dominant lo=%s hi=%s' % (lo, hi); assert mean > -35, 'head too quiet mean=%s' % mean; assert mx > -20, 'head max too low mx=%s' % mx; print('HEAD_OK voice first')" "$LO" "$HI" "$MEAN" "$MAXV" || { echo "FAIL head check for episode $n"; exit 1; }
             ffmpeg -v info -i "/tmp/trimmed-$n.mp4" -t 2 -af silencedetect=noise=-50dB:d=0.05 -f null - 2> /tmp/sil.txt
             grep -E "silence_(start|end)" /tmp/sil.txt || echo "(no silence segments)"
             SIL1=$(grep -m1 'silence_duration:' /tmp/sil.txt | awk -F'silence_duration: ' '{print $2}' | tr -d ' ')
