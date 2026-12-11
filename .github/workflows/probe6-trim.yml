@@ -1,0 +1,52 @@
+name: Probe6 CRF size check (one-off)
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  probe6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: CRF size check on ep59 and ep1
+        run: |
+          set +e
+          echo MARKER_START
+          for n in 59 1; do
+            F=$(ls episode-$n-*.mp4 | grep -v -- '-trimmed.mp4$' | head -n 1)
+            echo "EP$n FILE=$F"
+            ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 "$F"
+          done
+          enc_aac() {
+            echo "ENC_START $1 ep=$2 cut=$3 crf=$4"
+            F=$(ls episode-$2-*.mp4 | grep -v -- '-trimmed.mp4$' | head -n 1)
+            ORIG=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F")
+            /usr/bin/time -f "elapsed %es" ffmpeg -y -v error -ss "$3" -i "$F" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset veryfast -crf "$4" -pix_fmt yuv420p -c:a aac -b:a 64k -movflags +faststart -avoid_negative_ts make_zero "$1"
+            echo "ffmpeg rc=$?"
+            ls -lh "$1"
+            NEW=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$1")
+            echo "NEW_DURATION=$NEW ORIG=$ORIG"
+            python3 -c "import sys; o=float(sys.argv[1]); n=float(sys.argv[2]); print('DIFF=%.3f' % (o-n))" "$ORIG" "$NEW"
+            echo "ENC_DONE $1"
+          }
+          chk() {
+            echo "CHK_START $1"
+            ffmpeg -v info -i "$1" -t 1 -af volumedetect -f null - 2> /tmp/v.txt; grep -E "mean_volume|max_volume" /tmp/v.txt || true
+            ffmpeg -v info -i "$1" -t 1 -af "lowpass=f=1000,volumedetect" -f null - 2> /tmp/v.txt; grep -E "mean_volume" /tmp/v.txt || true
+            ffmpeg -v info -i "$1" -t 1 -af "highpass=f=4000,volumedetect" -f null - 2> /tmp/v.txt; grep -E "mean_volume" /tmp/v.txt || true
+            ffmpeg -v info -i "$1" -t 2 -af silencedetect=noise=-50dB:d=0.05 -f null - 2> /tmp/v.txt; grep -E "silence_(start|end)" /tmp/v.txt || echo "(no silence segments)"
+            ffmpeg -v info -sseof -3 -i "$1" -af volumedetect -f null - 2> /tmp/v.txt; grep -E "mean_volume|max_volume" /tmp/v.txt || true
+            echo "CHK_DONE $1"
+          }
+          enc_aac /tmp/ep59-crf28.mp4 59 5.48 28
+          chk /tmp/ep59-crf28.mp4
+          enc_aac /tmp/ep59-crf32.mp4 59 5.48 32
+          chk /tmp/ep59-crf32.mp4
+          enc_aac /tmp/ep1-crf25.mp4 1 5.48 25
+          chk /tmp/ep1-crf25.mp4
+          echo PROBE6_DONE
